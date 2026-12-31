@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title id="pageTitle">Mome Mome ♡</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --pink-light: #fff3f8;
+      --pink-mid: #ffe2ee;
+      --pink-soft: #ffd1e4;
+      --pink-accent: #ec7ea9;
+      --card-bg: rgba(255, 250, 253, 0.95);
+      --border-pink: #f5c6da;
+      --text-main: #593b47;
+      --text-muted: #8f6b7a;
+      --btn-grad: linear-gradient(135deg, #ffa8cb 0%, #f382b0 100%);
+      --shadow-soft: 0 12px 28px rgba(224, 126, 166, 0.18);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Quicksand', 'Mitr', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 16% 14%, #ffe5f0 0%, transparent 52%),
+        radial-gradient(circle at 86% 22%, #fff5f9 0%, transparent 50%),
+        linear-gradient(160deg, var(--pink-light) 0%, var(--pink-mid) 58%, var(--pink-soft) 100%);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ลูกเล่นดาวฟุ้งๆ โทนชมพูอ่อน-ขาว (ไม่ใช่อีโมจิ) */
+    .star-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .glow-star {
+      position: absolute;
+      opacity: 0;
+      filter: blur(0.4px) drop-shadow(0 0 10px rgba(255, 198, 222, 0.95));
+      animation: starFloatUp linear infinite;
+      will-change: transform, opacity;
+    }
+
+    @keyframes starFloatUp {
+      0% { transform: translate3d(0, 24px, 0) scale(0.75) rotate(0deg); opacity: 0; }
+      20% { opacity: 0.9; }
+      55% { opacity: 0.65; }
+      85% { opacity: 0.85; }
+      100% { transform: translate3d(14px, -110vh, 0) scale(1.08) rotate(160deg); opacity: 0; }
+    }
+
+    .container {
+      max-width: 430px;
+      margin: 0 auto;
+      padding: 16px 15px 76px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .top-music-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .music-pill {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-pink);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(224, 126, 166, 0.14);
+    }
+
+    .music-pill.playing {
+      border-color: var(--pink-accent);
+      color: #c94e80;
+      background: #ffffff;
+    }
+
+    .header-card, .section-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid var(--border-pink);
+      border-radius: 28px;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 16px;
+    }
+
+    .header-card {
+      padding: 14px 16px 22px;
+      text-align: center;
+    }
+
+    .banner-img {
+      width: 100%;
+      height: 146px;
+      border-radius: 20px;
+      object-fit: cover;
+      display: block;
+      margin-bottom: -46px;
+      border: 2px solid #ffffff;
+      background: var(--pink-mid);
+    }
+
+    .profile-img {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 4px solid #ffffff;
+      box-shadow: 0 0 0 2px var(--border-pink), 0 6px 18px rgba(224, 126, 166, 0.25);
+      position: relative;
+      z-index: 2;
+      background: #ffffff;
+    }
+
+    .store-name {
+      font-size: 23px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 10px;
+    }
+
+    .store-bio {
+      font-size: 13.5px;
+      color: var(--text-main);
+      margin-top: 10px;
+      line-height: 1.55;
+      white-space: pre-line;
+      background: linear-gradient(145deg, #fff5f9 0%, #ffeaf2 100%);
+      border: 1.5px dashed #efadc8;
+      border-radius: 20px;
+      padding: 12px 14px;
+    }
+
+    .section-card {
+      padding: 20px 16px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .highlights-container {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .highlight-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      flex: 1;
+      max-width: 112px;
+    }
+
+    .highlight-ring {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(135deg, #ffc2db 0%, #f082b0 100%);
+      box-shadow: 0 4px 12px rgba(224, 126, 166, 0.22);
+      transition: transform 0.2s ease;
+    }
+
+    .highlight-item:hover .highlight-ring {
+      transform: scale(1.05);
+    }
+
+    .highlight-thumb {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #ffffff;
+      background: #ffffff;
+      display: block;
+    }
+
+    .highlight-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 7px;
+      text-align: center;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .reviews-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+      max-height: 350px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .review-bubble {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border-pink);
+      box-shadow: 0 4px 12px rgba(224, 126, 166, 0.08);
+    }
+
+    .review-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .review-name { font-size: 14px; font-weight: 700; color: var(--text-main); }
+    .review-stars { font-size: 13px; color: #e875a4; letter-spacing: 1px; }
+    .review-desc { font-size: 13.5px; color: var(--text-main); margin-top: 5px; white-space: pre-line; }
+    .review-time { font-size: 11px; color: var(--text-muted); margin-top: 4px; text-align: right; }
+
+    .form-group { margin-bottom: 10px; }
+
+    .input-field, .textarea-field {
+      width: 100%;
+      padding: 11px 15px;
+      border: 1.5px solid var(--border-pink);
+      border-radius: 18px;
+      font-size: 13.5px;
+      background: #ffffff;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .input-field:focus, .textarea-field:focus {
+      border-color: var(--pink-accent);
+      box-shadow: 0 0 0 3px rgba(236, 126, 169, 0.18);
+    }
+
+    .star-select-box {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 26px;
+      cursor: pointer;
+      color: #e875a4;
+      opacity: 0.28;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .star-btn.active {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+
+    .submit-btn {
+      width: 100%;
+      background: var(--btn-grad);
+      color: #ffffff;
+      border: none;
+      padding: 12px;
+      border-radius: 20px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(224, 126, 166, 0.26);
+    }
+
+    .submit-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .footer-note {
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-top: 14px;
+      opacity: 0.9;
+    }
+
+    /* Story Modal */
+    .story-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 18, 25, 0.94);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+
+    .story-modal.active { display: flex; }
+
+    .story-card {
+      width: 100%;
+      max-width: 420px;
+      height: 86vh;
+      max-height: 760px;
+      position: relative;
+      background: #170d11;
+      border-radius: 24px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .story-bars {
+      position: absolute;
+      top: 12px; left: 12px; right: 12px;
+      display: flex; gap: 4px; z-index: 10; flex-wrap: wrap;
+    }
+
+    .story-bar {
+      flex: 1 0 18px; height: 3px;
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 4px; overflow: hidden;
+    }
+
+    .story-bar-fill { height: 100%; width: 0%; background: #ffd1e4; }
+
+    .story-header {
+      position: absolute; top: 24px; left: 14px; right: 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      z-index: 10; color: #ffffff;
+    }
+
+    .story-header-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .story-header-thumb { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid #ffffff; }
+    .story-header-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .story-close-btn {
+      background: rgba(0, 0, 0, 0.45); border: none; color: #ffffff;
+      font-size: 18px; width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
+    }
+
+    .story-image-container { width: 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center; }
+    .story-image { width: 100%; height: 100%; object-fit: contain; }
+    .story-tap-left, .story-tap-right { position: absolute; top: 60px; bottom: 0; width: 48%; z-index: 5; cursor: pointer; }
+    .story-tap-left { left: 0; }
+    .story-tap-right { right: 0; }
+  </style>
+</head>
+<body>
+
+  <!-- ลูกเล่นดาวฟุ้งๆ โทนชมพูอ่อน (ไม่ใช่อีโมจิ) -->
+  <div class="star-layer" id="starLayer" aria-hidden="true"></div>
+
+  <audio
+    id="bgMusic"
+    loop
+    preload="auto"
+    playsinline
+    src="https://file.garden/asG8Gt-rqWIpi3II/BUTTERBEAR%20-%20%E0%B8%99%E0%B9%88%E0%B8%B2%E0%B8%A3%E0%B8%B1%E0%B8%81%E0%B8%A1%E0%B8%B1%E0%B9%89%E0%B8%A2%E0%B9%84%E0%B8%A1%E0%B9%88%E0%B8%A3%E0%B8%B9%E0%B9%89%20(%20Narak%20Mhai%20Mai%20Roo%20)%20Official%20MV%202.mp3"
+  ></audio>
+
+  <div class="container">
+    <div class="top-music-row">
+      <button type="button" class="music-pill" id="musicBtn" onclick="toggleMusic(event)">♪ song</button>
+    </div>
+
+    <div class="header-card">
+      <img id="mainBanner" src="https://files.catbox.moe/31zzs4.jpeg" alt="Banner" class="banner-img" referrerpolicy="no-referrer">
+      <img id="mainProfile" src="https://files.catbox.moe/9bi8ql.jpeg" alt="Profile" class="profile-img" referrerpolicy="no-referrer">
+
+      <h1 class="store-name" id="mainStoreName">Mome Mome</h1>
+      <div class="store-bio" id="mainStoreBio">◞˚ ꒰ 𝗪𝗲𝗹𝗰𝗼𝗺𝗲𝗠𝗼𝗺𝗲 ꒱ ✦
+ยินดีต้อนรับลูกค้าทุกคนค้าบ
+รวมเครดิตทุกอย่างภายในร้าน สามารถเช็คเครดิตได้ที่เว็บนี้เลยน้า หลังใช้บริการเสร็จแล้ว แม่ค้าฝากกด 5 ดาว พร้อมรีวิวน่ารักๆให้ด้วยน้า
+Line (@273tplhw)</div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title" id="highlightSectionTitle">Highlights</div>
+      <div class="highlights-container" id="highlightsList"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title" id="reviewSectionTitle">รีวิวทั้งหมดจากลูกค้า♡</div>
+
+      <div class="reviews-list" id="reviewsContainer">
+        <p style="text-align: center; color: var(--text-muted); font-size: 13px;">กำลังโหลดรีวิว...</p>
+      </div>
+
+      <div style="border-top: 1.5px dashed var(--border-pink); padding-top: 16px;">
+        <div class="star-select-box">
+          <button type="button" class="star-btn active" onclick="setStars(1)">★</button>
+          <button type="button" class="star-btn active" onclick="setStars(2)">★</button>
+          <button type="button" class="star-btn active" onclick="setStars(3)">★</button>
+          <button type="button" class="star-btn active" onclick="setStars(4)">★</button>
+          <button type="button" class="star-btn active" onclick="setStars(5)">★</button>
+        </div>
+
+        <div class="form-group">
+          <input type="text" class="input-field" id="customerName" placeholder="ชื่อของคุณ">
+        </div>
+
+        <div class="form-group">
+          <textarea class="textarea-field" id="customerFeedback" rows="3" placeholder="เขียนรีวิวให้ Mome Mome ได้เลยนะคะ ♡"></textarea>
+        </div>
+
+        <button type="button" class="submit-btn" id="submitBtn" onclick="sendReview()">ส่งรีวิว ♡</button>
+      </div>
+    </div>
+
+    <div class="footer-note">Line (@273tplhw) · Mome Mome ♡</div>
+  </div>
+
+  <!-- Story Modal -->
+  <div class="story-modal" id="storyModal">
+    <div class="story-card">
+      <div class="story-bars" id="storyBars"></div>
+      <div class="story-header">
+        <div class="story-header-left">
+          <img id="storyHeaderThumb" class="story-header-thumb" src="" alt="" referrerpolicy="no-referrer">
+          <span id="storyHeaderName" class="story-header-name">Highlight</span>
+        </div>
+        <button type="button" class="story-close-btn" onclick="closeStory()">✕</button>
+      </div>
+      <div class="story-image-container">
+        <img id="storyImage" class="story-image" src="" alt="" referrerpolicy="no-referrer">
+        <div class="story-tap-left" onclick="prevStoryImage()"></div>
+        <div class="story-tap-right" onclick="nextStoryImage()"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG_DOC = ["momemome_site", "config"];
+    const REVIEWS_COL = "momemome_reviews";
+
+    const DEFAULT_BANNER = "https://files.catbox.moe/31zzs4.jpeg";
+    const DEFAULT_PROFILE = "https://files.catbox.moe/9bi8ql.jpeg";
+    const DEFAULT_COVER = "https://files.catbox.moe/xpufzs.jpeg";
+    const DEFAULT_MUSIC = "https://file.garden/asG8Gt-rqWIpi3II/BUTTERBEAR%20-%20%E0%B8%99%E0%B9%88%E0%B8%B2%E0%B8%A3%E0%B8%B1%E0%B8%81%E0%B8%A1%E0%B8%B1%E0%B9%89%E0%B8%A2%E0%B9%84%E0%B8%A1%E0%B9%88%E0%B8%A3%E0%B8%B9%E0%B9%89%20(%20Narak%20Mhai%20Mai%20Roo%20)%20Official%20MV%202.mp3";
+    const DEFAULT_BIO = `◞˚ ꒰ 𝗪𝗲𝗹𝗰𝗼𝗺𝗲𝗠𝗼𝗺𝗲 ꒱ ✦\nยินดีต้อนรับลูกค้าทุกคนค้าบ\nรวมเครดิตทุกอย่างภายในร้าน สามารถเช็คเครดิตได้ที่เว็บนี้เลยน้า หลังใช้บริการเสร็จแล้ว แม่ค้าฝากกด 5 ดาว พร้อมรีวิวน่ารักๆให้ด้วยน้า\nLine (@273tplhw)`;
+
+    const DEFAULT_DATA = {
+      shopName: "Mome Mome",
+      bannerImg: DEFAULT_BANNER,
+      profileImg: DEFAULT_PROFILE,
+      bioText: DEFAULT_BIO,
+      highlightHeading: "Highlights",
+      reviewHeading: "รีวิวทั้งหมดจากลูกค้า♡",
+      musicUrl: DEFAULT_MUSIC,
+      highlights: [
+        { title: "รีวิวสุดน่ารัก♡", cover: DEFAULT_COVER, stories: [] },
+        { title: "ช่องทางการติดต่อ♡", cover: DEFAULT_COVER, stories: [] },
+        { title: "รีวิวทั้งหมด♡", cover: DEFAULT_COVER, stories: [] }
+      ]
+    };
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCpAGDSy1NRgmLV_g7qJrCpwOhU9MrfQyY",
+      authDomain: "benefitie.firebaseapp.com",
+      projectId: "benefitie",
+      storageBucket: "benefitie.firebasestorage.app",
+      messagingSenderId: "270365672215",
+      appId: "1:270365672215:web:230d1491091e26ce83ed52"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    let currentHighlights = JSON.parse(JSON.stringify(DEFAULT_DATA.highlights));
+
+    function renderHighlights() {
+      const container = document.getElementById("highlightsList");
+      container.innerHTML = currentHighlights.map((hl, index) => `
+        <div class="highlight-item" onclick="openStory(${index})">
+          <div class="highlight-ring">
+            <img src="${esc(hl.cover || DEFAULT_COVER)}" class="highlight-thumb" alt="${esc(hl.title || '')}" referrerpolicy="no-referrer">
+          </div>
+          <div class="highlight-label">${esc(hl.title || ("Highlight " + (index + 1)))}</div>
+        </div>
+      `).join("");
+    }
+
+    let activeHlIndex = 0;
+    let activeStoryIndex = 0;
+    let storyTimer = null;
+    const STORY_DURATION = 4500;
+
+    function openStory(hlIndex) {
+      activeHlIndex = hlIndex;
+      activeStoryIndex = 0;
+      const hl = currentHighlights[hlIndex];
+      if (!hl || !Array.isArray(hl.stories) || hl.stories.length === 0) {
+        alert("ไฮไลท์นี้ยังไม่มีรูปสตอรี่ค่ะ ♡");
+        return;
+      }
+
+      document.getElementById("storyHeaderThumb").src = hl.cover || DEFAULT_COVER;
+      document.getElementById("storyHeaderName").textContent = hl.title || "Highlight";
+      document.getElementById("storyBars").innerHTML = hl.stories.map((_, idx) => `
+        <div class="story-bar"><div class="story-bar-fill" id="storyBar_${idx}"></div></div>
+      `).join("");
+      document.getElementById("storyModal").classList.add("active");
+      showStorySlide();
+    }
+
+    function showStorySlide() {
+      clearTimeout(storyTimer);
+      const hl = currentHighlights[activeHlIndex];
+      if (activeStoryIndex >= hl.stories.length) { closeStory(); return; }
+      document.getElementById("storyImage").src = hl.stories[activeStoryIndex];
+
+      for (let i = 0; i < hl.stories.length; i++) {
+        const bar = document.getElementById(`storyBar_${i}`);
+        if (!bar) continue;
+        bar.style.transition = "none";
+        if (i < activeStoryIndex) bar.style.width = "100%";
+        else if (i === activeStoryIndex) {
+          bar.style.width = "0%";
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            bar.style.transition = `width ${STORY_DURATION}ms linear`;
+            bar.style.width = "100%";
+          }));
+        } else bar.style.width = "0%";
+      }
+      storyTimer = setTimeout(nextStoryImage, STORY_DURATION);
+    }
+
+    function nextStoryImage() {
+      const hl = currentHighlights[activeHlIndex];
+      if (activeStoryIndex < hl.stories.length - 1) { activeStoryIndex++; showStorySlide(); }
+      else closeStory();
+    }
+
+    function prevStoryImage() {
+      if (activeStoryIndex > 0) { activeStoryIndex--; showStorySlide(); }
+    }
+
+    function closeStory() {
+      clearTimeout(storyTimer);
+      document.getElementById("storyModal").classList.remove("active");
+    }
+
+    const music = document.getElementById("bgMusic");
+    const musicBtn = document.getElementById("musicBtn");
+    let userPaused = false;
+    let musicStarted = false;
+
+    function refreshMusicBtn() {
+      const playing = !music.paused && !music.ended;
+      musicBtn.classList.toggle("playing", playing);
+      musicBtn.textContent = playing ? "♪ now playing" : "♪ song";
+    }
+
+    function playOnFirstTouch() {
+      if (userPaused || musicStarted) return;
+      if (music.readyState === 0) music.load();
+      music.play().then(() => {
+        musicStarted = true;
+        refreshMusicBtn();
+      }).catch(() => {});
+    }
+
+    ["pointerdown", "touchstart", "click", "keydown"].forEach(ev => {
+      document.addEventListener(ev, playOnFirstTouch, { passive: true });
+    });
+
+    music.addEventListener("play", () => { musicStarted = true; refreshMusicBtn(); });
+    music.addEventListener("pause", refreshMusicBtn);
+
+    function toggleMusic(e) {
+      if (e) e.stopPropagation();
+      if (music.paused) {
+        userPaused = false;
+        music.play().then(() => { musicStarted = true; refreshMusicBtn(); }).catch(() => {});
+      } else {
+        userPaused = true;
+        music.pause();
+        refreshMusicBtn();
+      }
+    }
+
+    function applySiteData(raw) {
+      const data = { ...DEFAULT_DATA, ...(raw || {}) };
+      const sName = (data.shopName || "Mome Mome").trim();
+      document.getElementById("pageTitle").textContent = sName + " ♡";
+      document.getElementById("mainBanner").src = data.bannerImg || DEFAULT_BANNER;
+      document.getElementById("mainProfile").src = data.profileImg || DEFAULT_PROFILE;
+      document.getElementById("mainStoreName").textContent = sName;
+      document.getElementById("mainStoreBio").textContent = data.bioText || DEFAULT_BIO;
+      document.getElementById("highlightSectionTitle").textContent = data.highlightHeading || "Highlights";
+      document.getElementById("reviewSectionTitle").textContent = data.reviewHeading || "รีวิวทั้งหมดจากลูกค้า♡";
+
+      const nextMusic = (data.musicUrl || DEFAULT_MUSIC).trim();
+      if (music.getAttribute("src") !== nextMusic) {
+        music.setAttribute("src", nextMusic);
+        music.load();
+      }
+
+      if (Array.isArray(data.highlights) && data.highlights.length === 3) {
+        currentHighlights = data.highlights.map((h, i) => ({
+          title: h.title || DEFAULT_DATA.highlights[i].title,
+          cover: h.cover || DEFAULT_COVER,
+          stories: Array.isArray(h.stories) ? h.stories : []
+        }));
+      }
+      renderHighlights();
+    }
+
+    renderHighlights();
+
+    db.collection(CONFIG_DOC[0]).doc(CONFIG_DOC[1]).onSnapshot(doc => {
+      if (doc.exists) applySiteData(doc.data());
+    });
+
+    let currentRating = 5;
+    function setStars(star) {
+      currentRating = star;
+      document.querySelectorAll(".star-btn").forEach((btn, idx) => {
+        btn.classList.toggle("active", idx < star);
+      });
+    }
+
+    db.collection(REVIEWS_COL).onSnapshot(snapshot => {
+      const container = document.getElementById("reviewsContainer");
+      if (snapshot.empty) {
+        container.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:13px;">ยังไม่มีรีวิว มารีวิวเป็นคนแรกได้เลยนะคะ ♡</p>';
+        return;
+      }
+      const docs = [];
+      snapshot.forEach(doc => docs.push(doc.data()));
+      docs.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+      container.innerHTML = docs.map(d => {
+        const count = Math.min(5, Math.max(1, Number(d.stars) || 5));
+        return `
+          <div class="review-bubble">
+            <div class="review-header">
+              <span class="review-name">${esc(d.name || "ลูกค้า")}</span>
+              <span class="review-stars">${"★".repeat(count)}${"☆".repeat(5 - count)}</span>
+            </div>
+            <div class="review-desc">${esc(d.feedback || "")}</div>
+            <div class="review-time">${esc(d.dateStr || "เมื่อเร็วๆ นี้")}</div>
+          </div>
+        `;
+      }).join("");
+    });
+
+    async function sendReview() {
+      const nameEl = document.getElementById("customerName");
+      const fbEl = document.getElementById("customerFeedback");
+      const btn = document.getElementById("submitBtn");
+      const name = nameEl.value.trim();
+      const feedback = fbEl.value.trim();
+      if (!name || !feedback) return alert("กรุณากรอกชื่อและข้อความรีวิวก่อนส่งนะคะ ♡");
+
+      btn.disabled = true;
+      try {
+        const dateStr = new Date().toLocaleDateString("th-TH", { day: "numeric", month: "short" });
+        await db.collection(REVIEWS_COL).add({
+          name, stars: currentRating, feedback, dateStr,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        nameEl.value = ""; fbEl.value = ""; setStars(5);
+        alert("ขอบคุณสำหรับรีวิวนะคะ ♡");
+      } catch (e) {
+        alert("ส่งรีวิวไม่สำเร็จ ลองใหม่อีกครั้งนะคะ");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ดาวฟุ้งๆ ชมพูอ่อน-ขาว
+    const starLayer = document.getElementById("starLayer");
+    const starColors = ["#ffffff", "#ffd6e7", "#ffbad6"];
+    for (let i = 0; i < 20; i++) {
+      const star = document.createElement("div");
+      const size = 14 + Math.random() * 14;
+      const fill = starColors[i % starColors.length];
+      star.className = "glow-star";
+      star.style.width = size + "px";
+      star.style.height = size + "px";
+      star.style.left = (3 + Math.random() * 94) + "vw";
+      star.style.bottom = "-30px";
+      star.style.animationDuration = (11 + Math.random() * 8) + "s";
+      star.style.animationDelay = (Math.random() * 8) + "s";
+      star.innerHTML = `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 2.2L14.9 8.8L22 9.6L16.6 14.3L18.2 21.4L12 17.7L5.8 21.4L7.4 14.3L2 9.6L9.1 8.8L12 2.2Z" fill="${fill}"/></svg>`;
+      starLayer.appendChild(star);
+    }
+  </script>
+</body>
+</html>
