@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin ♡ Mome Mome</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --pink-light: #fff3f8;
+      --pink-mid: #ffe2ee;
+      --card-bg: rgba(255, 250, 253, 0.96);
+      --border-pink: #f5c6da;
+      --text-main: #593b47;
+      --text-muted: #8f6b7a;
+      --btn-grad: linear-gradient(135deg, #ffa8cb 0%, #f382b0 100%);
+      --shadow-soft: 0 12px 28px rgba(224, 126, 166, 0.16);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Quicksand', 'Mitr', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text-main);
+      background: linear-gradient(160deg, var(--pink-light) 0%, var(--pink-mid) 58%, #ffd1e4 100%);
+      padding: 22px 15px 80px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container { width: 100%; max-width: 450px; }
+
+    #loginView { min-height: 78vh; display: flex; flex-direction: column; justify-content: center; }
+
+    .login-card, .panel-card {
+      background: var(--card-bg);
+      border: 1.5px solid var(--border-pink);
+      border-radius: 28px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .login-card { padding: 32px 22px; text-align: center; }
+    .login-title { font-size: 22px; font-weight: 700; margin-bottom: 20px; }
+    .panel-card { padding: 19px 17px; margin-bottom: 16px; }
+    .panel-title { font-size: 15.5px; font-weight: 700; margin-bottom: 12px; }
+
+    .form-group { text-align: left; margin-bottom: 13px; }
+    .form-group label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
+
+    .input-field, .textarea-field {
+      width: 100%;
+      padding: 11px 15px;
+      border: 1.5px solid var(--border-pink);
+      border-radius: 18px;
+      font-size: 13.5px;
+      background: #ffffff;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .btn-pink {
+      width: 100%;
+      background: var(--btn-grad);
+      color: #ffffff;
+      border: none;
+      padding: 12px;
+      border-radius: 20px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(224, 126, 166, 0.24);
+      margin-top: 8px;
+    }
+
+    .error-text { color: #c94e80; font-size: 13px; margin-top: 10px; display: none; }
+    #dashboardView { display: none; }
+
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding: 0 4px; }
+    .welcome-text { font-size: 18px; font-weight: 700; }
+
+    .logout-btn {
+      background: #ffffff; color: var(--text-main); border: 1.5px solid var(--border-pink);
+      padding: 6px 14px; border-radius: 16px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+
+    .upload-box {
+      border: 1.5px dashed #efadc8; border-radius: 20px; padding: 13px;
+      text-align: center; background: #ffffff; margin-bottom: 10px;
+    }
+
+    .preview-banner { width: 100%; height: 110px; border-radius: 16px; object-fit: cover; margin-bottom: 8px; display: block; }
+    .preview-profile { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; margin: 0 auto 8px; display: block; }
+
+    .file-btn {
+      display: inline-block; background: var(--btn-grad); color: #ffffff;
+      padding: 6px 15px; border-radius: 16px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+
+    .hl-admin-card { background: #ffffff; border: 1.5px dashed var(--border-pink); border-radius: 20px; padding: 13px; margin-bottom: 12px; }
+    .hl-header-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .hl-cover-preview { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--border-pink); }
+
+    .stories-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .story-slot { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-pink); }
+    .story-slot img { width: 100%; height: 100%; object-fit: cover; }
+    .del-story-btn { position: absolute; top: 2px; right: 2px; background: rgba(89, 59, 71, 0.85); color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; cursor: pointer; }
+
+    .reviews-admin-list { display: flex; flex-direction: column; gap: 10px; max-height: 360px; overflow-y: auto; }
+    .review-item { background: #ffffff; border: 1px solid var(--border-pink); border-radius: 16px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .btn-delete { background: #fff0f5; border: 1px solid var(--border-pink); color: var(--text-main); padding: 5px 11px; border-radius: 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div id="loginView">
+      <div class="login-card">
+        <h1 class="login-title">Admin Login ♡ Mome Mome</h1>
+        <form onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label>อีเมล</label>
+            <input type="email" id="emailInput" class="input-field" placeholder="jhapthong@gmail.com" required>
+          </div>
+          <div class="form-group">
+            <label>รหัสผ่าน</label>
+            <input type="password" id="passwordInput" class="input-field" placeholder="รหัสผ่าน" required>
+          </div>
+          <button type="submit" class="btn-pink">เข้าสู่ระบบ ♡</button>
+          <p id="loginError" class="error-text">อีเมลหรือรหัสผ่านไม่ถูกต้องค่ะ</p>
+        </form>
+      </div>
+    </div>
+
+    <div id="dashboardView">
+      <div class="top-bar">
+        <div class="welcome-text">welcome admin ♡</div>
+        <button type="button" class="logout-btn" onclick="handleLogout()">Log Out</button>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">ข้อมูลร้าน รูปภาพ & ไบโอ</div>
+
+        <div class="form-group">
+          <label>รูปแบนเนอร์</label>
+          <div class="upload-box">
+            <img id="bannerPreview" class="preview-banner" src="https://files.catbox.moe/31zzs4.jpeg" alt="" referrerpolicy="no-referrer">
+            <label class="file-btn">เลือกรูปแบนเนอร์
+              <input type="file" accept="image/*" style="display:none;" onchange="handleImageFile(this, 'bannerPreview', 'bannerImg')">
+            </label>
+          </div>
+          <input type="text" id="bannerUrlInput" class="input-field" oninput="siteData.bannerImg = this.value; document.getElementById('bannerPreview').src = this.value || DEFAULT_BANNER;">
+        </div>
+
+        <div class="form-group">
+          <label>รูปโปรไฟล์</label>
+          <div class="upload-box">
+            <img id="profilePreview" class="preview-profile" src="https://files.catbox.moe/9bi8ql.jpeg" alt="" referrerpolicy="no-referrer">
+            <label class="file-btn">เลือกรูปโปรไฟล์
+              <input type="file" accept="image/*" style="display:none;" onchange="handleImageFile(this, 'profilePreview', 'profileImg')">
+            </label>
+          </div>
+          <input type="text" id="profileUrlInput" class="input-field" oninput="siteData.profileImg = this.value; document.getElementById('profilePreview').src = this.value || DEFAULT_PROFILE;">
+        </div>
+
+        <div class="form-group">
+          <label>ชื่อร้าน</label>
+          <input type="text" id="storeNameInput" class="input-field">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label>ไบโอ</label>
+          <textarea id="storeBioInput" class="textarea-field" rows="5"></textarea>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">จัดการไฮไลท์ 3 รายการ</div>
+        <div id="highlightsAdminBox"></div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">ลิงก์เพลงพื้นหลัง (.mp3)</div>
+        <input type="url" id="musicUrlInput" class="input-field">
+      </div>
+
+      <button type="button" class="btn-pink" id="saveAllBtn" style="padding:14px; margin-bottom:16px;" onclick="saveAllToCloud()">
+        บันทึกขึ้นระบบ (หน้าเว็บเปลี่ยนทันที) ♡
+      </button>
+
+      <div class="panel-card">
+        <div class="panel-title">รีวิวจากลูกค้า (กดลบได้)</div>
+        <div class="reviews-admin-list" id="reviewsAdminContainer">กำลังโหลดรีวิว...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG_DOC = ["momemome_site", "config"];
+    const REVIEWS_COL = "momemome_reviews";
+
+    const DEFAULT_EMAIL = "jhapthong@gmail.com";
+    const DEFAULT_PASS = "Momekubb";
+    const DEFAULT_BANNER = "https://files.catbox.moe/31zzs4.jpeg";
+    const DEFAULT_PROFILE = "https://files.catbox.moe/9bi8ql.jpeg";
+    const DEFAULT_COVER = "https://files.catbox.moe/xpufzs.jpeg";
+    const DEFAULT_MUSIC = "https://file.garden/asG8Gt-rqWIpi3II/BUTTERBEAR%20-%20%E0%B8%99%E0%B9%88%E0%B8%B2%E0%B8%A3%E0%B8%B1%E0%B8%81%E0%B8%A1%E0%B8%B1%E0%B9%89%E0%B8%A2%E0%B9%84%E0%B8%A1%E0%B9%88%E0%B8%A3%E0%B8%B9%E0%B9%89%20(%20Narak%20Mhai%20Mai%20Roo%20)%20Official%20MV%202.mp3";
+    const DEFAULT_BIO = `◞˚ ꒰ 𝗪𝗲𝗹𝗰𝗼𝗺𝗲𝗠𝗼𝗺𝗲 ꒱ ✦\nยินดีต้อนรับลูกค้าทุกคนค้าบ\nรวมเครดิตทุกอย่างภายในร้าน สามารถเช็คเครดิตได้ที่เว็บนี้เลยน้า หลังใช้บริการเสร็จแล้ว แม่ค้าฝากกด 5 ดาว พร้อมรีวิวน่ารักๆให้ด้วยน้า\nLine (@273tplhw)`;
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCpAGDSy1NRgmLV_g7qJrCpwOhU9MrfQyY",
+      authDomain: "benefitie.firebaseapp.com",
+      projectId: "benefitie",
+      storageBucket: "benefitie.firebasestorage.app",
+      messagingSenderId: "270365672215",
+      appId: "1:270365672215:web:230d1491091e26ce83ed52"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let siteData = {
+      shopName: "Mome Mome",
+      bannerImg: DEFAULT_BANNER,
+      profileImg: DEFAULT_PROFILE,
+      bioText: DEFAULT_BIO,
+      musicUrl: DEFAULT_MUSIC,
+      highlights: [
+        { title: "รีวิวสุดน่ารัก♡", cover: DEFAULT_COVER, stories: [] },
+        { title: "ช่องทางการติดต่อ♡", cover: DEFAULT_COVER, stories: [] },
+        { title: "รีวิวทั้งหมด♡", cover: DEFAULT_COVER, stories: [] }
+      ]
+    };
+
+    function escAttr(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("emailInput").value.trim().toLowerCase();
+      const pass = document.getElementById("passwordInput").value.trim();
+      const err = document.getElementById("loginError");
+      if (email === DEFAULT_EMAIL.toLowerCase() && pass === DEFAULT_PASS) {
+        err.style.display = "none";
+        showDashboard();
+      } else {
+        err.style.display = "block";
+      }
+    }
+
+    function handleLogout() {
+      document.getElementById("dashboardView").style.display = "none";
+      document.getElementById("loginView").style.display = "flex";
+    }
+
+    async function showDashboard() {
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("dashboardView").style.display = "block";
+      try {
+        const doc = await db.collection(CONFIG_DOC[0]).doc(CONFIG_DOC[1]).get();
+        if (doc.exists) {
+          const d = doc.data();
+          siteData = {
+            ...siteData,
+            ...d,
+            highlights: Array.isArray(d.highlights) && d.highlights.length === 3
+              ? d.highlights.map(h => ({ ...h, stories: Array.isArray(h.stories) ? [...h.stories] : [] }))
+              : siteData.highlights
+          };
+        }
+      } catch (e) {}
+      renderAdminPanels();
+      listenReviewsAdmin();
+    }
+
+    function renderAdminPanels() {
+      document.getElementById("bannerPreview").src = siteData.bannerImg || DEFAULT_BANNER;
+      document.getElementById("bannerUrlInput").value = siteData.bannerImg || DEFAULT_BANNER;
+      document.getElementById("profilePreview").src = siteData.profileImg || DEFAULT_PROFILE;
+      document.getElementById("profileUrlInput").value = siteData.profileImg || DEFAULT_PROFILE;
+      document.getElementById("storeNameInput").value = siteData.shopName || "Mome Mome";
+      document.getElementById("storeBioInput").value = siteData.bioText || DEFAULT_BIO;
+      document.getElementById("musicUrlInput").value = siteData.musicUrl || DEFAULT_MUSIC;
+
+      document.getElementById("highlightsAdminBox").innerHTML = siteData.highlights.map((hl, hIdx) => {
+        const stories = Array.isArray(hl.stories) ? hl.stories : [];
+        const thumbs = stories.map((img, sIdx) => `
+          <div class="story-slot">
+            <img src="${escAttr(img)}" alt="">
+            <button type="button" class="del-story-btn" onclick="removeStoryImage(${hIdx}, ${sIdx})">✕</button>
+          </div>
+        `).join("");
+        return `
+          <div class="hl-admin-card">
+            <div class="hl-header-row">
+              <img src="${escAttr(hl.cover || DEFAULT_COVER)}" class="hl-cover-preview" id="hlCoverPreview_${hIdx}" alt="" referrerpolicy="no-referrer">
+              <div style="flex:1;">
+                <input type="text" id="hlTitle_${hIdx}" class="input-field" value="${escAttr(hl.title || '')}" style="margin-bottom:6px;" oninput="siteData.highlights[${hIdx}].title = this.value">
+                <label class="file-btn" style="font-size:11px; padding:4px 12px;">เปลี่ยนรูปปก
+                  <input type="file" accept="image/*" style="display:none;" onchange="changeHlCover(this, ${hIdx})">
+                </label>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; color:var(--text-muted);">สตอรี่ (${stories.length} รูป)</span>
+              <label class="file-btn" style="font-size:11px; padding:4px 12px;">+ เพิ่มรูป
+                <input type="file" accept="image/*" multiple style="display:none;" onchange="addStoryImages(this, ${hIdx})">
+              </label>
+            </div>
+            <div class="stories-grid">${thumbs}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function compressImage(file, maxWidth, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            let w = img.naturalWidth || 500, h = img.naturalHeight || 500;
+            if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+            c.width = w; c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleImageFile(input, previewId, key) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const b64 = await compressImage(file, key === "bannerImg" ? 800 : 600, 0.78);
+      siteData[key] = b64;
+      document.getElementById(previewId).src = b64;
+      if (key === "bannerImg") document.getElementById("bannerUrlInput").value = b64;
+      if (key === "profileImg") document.getElementById("profileUrlInput").value = b64;
+      input.value = "";
+    }
+
+    async function changeHlCover(input, hlIdx) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const b64 = await compressImage(file, 450, 0.78);
+      siteData.highlights[hlIdx].cover = b64;
+      document.getElementById(`hlCoverPreview_${hlIdx}`).src = b64;
+      input.value = "";
+    }
+
+    async function addStoryImages(input, hlIdx) {
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
+      for (const f of files) {
+        siteData.highlights[hlIdx].stories.push(await compressImage(f, 760, 0.75));
+      }
+      input.value = "";
+      renderAdminPanels();
+    }
+
+    function removeStoryImage(hlIdx, sIdx) {
+      siteData.highlights[hlIdx].stories.splice(sIdx, 1);
+      renderAdminPanels();
+    }
+
+    async function saveAllToCloud() {
+      const btn = document.getElementById("saveAllBtn");
+      btn.disabled = true;
+      btn.textContent = "กำลังบันทึกข้อมูล...";
+
+      const payload = {
+        shopName: document.getElementById("storeNameInput").value.trim() || "Mome Mome",
+        bannerImg: document.getElementById("bannerUrlInput").value.trim() || DEFAULT_BANNER,
+        profileImg: document.getElementById("profileUrlInput").value.trim() || DEFAULT_PROFILE,
+        bioText: document.getElementById("storeBioInput").value,
+        musicUrl: document.getElementById("musicUrlInput").value.trim() || DEFAULT_MUSIC,
+        highlights: siteData.highlights.map((hl, idx) => ({
+          title: document.getElementById(`hlTitle_${idx}`)?.value.trim() || hl.title,
+          cover: hl.cover || DEFAULT_COVER,
+          stories: Array.isArray(hl.stories) ? hl.stories : []
+        })),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      try {
+        await db.collection(CONFIG_DOC[0]).doc(CONFIG_DOC[1]).set(payload, { merge: true });
+        alert("บันทึกข้อมูลเรียบร้อยแล้วค่ะ ♡");
+      } catch (e) {
+        alert("บันทึกไม่สำเร็จ: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "บันทึกขึ้นระบบ (หน้าเว็บเปลี่ยนทันที) ♡";
+      }
+    }
+
+    function listenReviewsAdmin() {
+      db.collection(REVIEWS_COL).orderBy("createdAt", "desc").onSnapshot(snapshot => {
+        const container = document.getElementById("reviewsAdminContainer");
+        if (snapshot.empty) {
+          container.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-size:12.5px;">ไม่มีรีวิวในระบบ</p>';
+          return;
+        }
+        container.innerHTML = snapshot.docs.map(doc => {
+          const r = doc.data();
+          return `
+            <div class="review-item">
+              <div style="flex:1;">
+                <div style="font-weight:700; font-size:13.5px;">${escAttr(r.name || "ลูกค้า")}</div>
+                <div style="font-size:12px; color:#e875a4;">${"★".repeat(Number(r.stars) || 5)}</div>
+                <div style="font-size:12.5px;">${escAttr(r.feedback || "")}</div>
+              </div>
+              <button type="button" class="btn-delete" onclick="deleteReview('${doc.id}')">ลบ</button>
+            </div>
+          `;
+        }).join("");
+      });
+    }
+
+    async function deleteReview(docId) {
+      if (confirm("ต้องการลบรีวิวนี้ใช่หรือไม่คะ?")) {
+        await db.collection(REVIEWS_COL).doc(docId).delete();
+      }
+    }
+  </script>
+</body>
+</html>
